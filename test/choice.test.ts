@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { grid, parseChoice } from "../choice.ts";
+
+const option = (name: string, scores: number[]) => ({ name, scores, gets: "a", gives: "b" });
+const choice = (...options: ReturnType<typeof option>[]) => ({ question: "Q?", criteria: ["Up", "Across"], options });
+
+it("places the better score higher and further right, sharing a level on a tie", () => {
+	const { rows, columns, cells } = grid(choice(option("a", [5, 1]), option("b", [3, 3]), option("c", [3, 5])));
+	assert.deepEqual([rows, columns], [2, 3]);
+	assert.deepEqual(
+		cells.map((cell) => [cell.row, cell.column]),
+		[
+			[1, 1],
+			[2, 2],
+			[2, 3],
+		],
+	);
+});
+
+it("draws nothing from what a call should not have kept", () => {
+	assert.equal(parseChoice(choice(option("a", [5]), option("b", [3, 3]))), undefined);
+	assert.equal(parseChoice(choice(option("a", [9, 1]), option("b", [3, 3]))), undefined);
+	assert.equal(parseChoice({ question: "Q?" }), undefined);
+});
