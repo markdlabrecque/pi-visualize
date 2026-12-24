@@ -6,15 +6,15 @@ import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/session
 import { ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
-import styles from "./card.module.css";
 import { type Choice, grid, type Option, parseChoice } from "./choice.ts";
 import { messages } from "./messages.ts";
 import { type Answer, type Entry, sentAnswer } from "./sent.ts";
+import styles from "./visualize.module.css";
 
 const READ = ["view"] as const;
 const COLORS = ["var(--semantic-color-text-link)", "#d9822b", "#8b6fd6", "#2f9e77"];
 
-export function AnswerCard({ call }: { readonly call: ToolCall; readonly inline: boolean }) {
+export function ChoiceCard({ call }: { readonly call: ToolCall; readonly inline: boolean }) {
 	const kept = call.subject ?? (call.args.kind === "object" ? call.args.value : undefined);
 	const choice = parseChoice(kept);
 	if (choice === undefined) return null;

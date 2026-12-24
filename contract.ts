@@ -1,9 +1,9 @@
-// The answer tool's kind (`mark.answers.tools`): one switch, `show`. The plugin seeds one, so every session has it.
+// The visualize tools' kind (`mark.visualize.tools`): a switch per tool. The plugin seeds one, so every session has them.
 import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
-import { answersPlugin } from "./plugin.ts";
+import { visualizePlugin } from "./plugin.ts";
 
 export { messages } from "./messages.ts";
 
-export const SWITCHES = ["show"] as const;
+export const SWITCHES = ["choose", "explain"] as const;
 
-export const AnswerToolsKind = answersPlugin.thing("tools", toolSwitches(SWITCHES, "Answers"));
+export const VisualizeToolsKind = visualizePlugin.thing("tools", toolSwitches(SWITCHES, "Visualize"));

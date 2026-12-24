@@ -1,11 +1,17 @@
-import { answersPlugin } from "./plugin.ts";
+import { visualizePlugin } from "./plugin.ts";
 
-export const messages = answersPlugin.messages({
+export const messages = visualizePlugin.messages({
 	en: {
-		kindTitle: "Answers",
-		toolsNote: "Lets agents show a choice as a chart with clickable options.",
-		toolsHidden: "Agents here don't show answer charts.",
-		toolShow: "Show a choice",
+		kindTitle: "Visualize",
+		toolsNote: "Lets agents show choices and findings as charts and tables.",
+		toolsHidden: "Agents here don't draw charts in the conversation.",
+		toolChoose: "Show a choice",
+		toolExplain: "Explain a finding",
+		explained: "Explained a finding",
+		explaining: "Explaining a finding",
+		explainedTimes: (count: number) => (count === 1 ? "explained a finding" : `explained ${count} findings`),
+		notes: "How this is known",
+		values: "The values as a table",
 		showed: "Showed a choice",
 		showing: "Showing a choice",
 		showedTimes: (count: number) => (count === 1 ? "showed a choice" : `showed ${count} choices`),

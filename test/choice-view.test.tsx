@@ -4,8 +4,8 @@ import { afterEach, beforeEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
 import { waitFor } from "@testing-library/dom";
-import { ChoiceView } from "../card.tsx";
 import type { Choice } from "../choice.ts";
+import { ChoiceView } from "../choice-card.tsx";
 
 const option = (name: string, scores: number[], isDefault = false) => ({
 	name,

@@ -39,7 +39,7 @@ async function script(code: string): Promise<string> {
 }
 
 const show = (first: number[]) =>
-	`return await tools.mark__answers__tools__show(${JSON.stringify({
+	`return await tools.mark__visualize__tools__choose(${JSON.stringify({
 		question: "Where?",
 		criteria: ["Reliability", "Savings"],
 		options: [
@@ -51,4 +51,16 @@ const show = (first: number[]) =>
 it("takes a choice it can draw and refuses one with a score missing", async () => {
 	assert.match(await script(show([5, 1])), /"conversation":\s*"1"/);
 	assert.match(await script(show([5, 1, 3])), /one score per criterion \(2\)/);
+});
+
+const explain = (row: string[]) =>
+	`return await tools.mark__visualize__tools__explain(${JSON.stringify({
+		title: "T",
+		answer: "A.",
+		blocks: [{ heading: "H", takeaway: "S.", figure: { kind: "table", columns: ["a", "b"], rows: [row] } }],
+	})});`;
+
+it("takes an explanation it can draw and refuses a ragged table", async () => {
+	assert.match(await script(explain(["1", "2"])), /"shown":\s*1/);
+	assert.match(await script(explain(["1", "2", "3"])), /figure 1: every row needs one cell per column/);
 });

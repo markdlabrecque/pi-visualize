@@ -151,3 +151,119 @@
 	border-block-end: 1px solid var(--semantic-color-border-secondary);
 	text-align: start;
 }
+
+.answer p,
+.heading {
+	margin: 0;
+}
+
+.lead {
+	font-size: 1.1em;
+}
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.heading {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+
+.notes {
+	margin: 0;
+	padding-inline-start: 1.2rem;
+}
+
+.scroll {
+	overflow-x: auto;
+}
+
+.table tr[aria-current] {
+	background: var(--semantic-color-background-fill-secondary);
+	font-weight: 600;
+}
+
+.numbers,
+.legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-large);
+}
+
+.big {
+	font-size: 2rem;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.bars {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.bar {
+	display: grid;
+	grid-template-columns: minmax(5rem, 30%) minmax(0, 1fr);
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.barLabel {
+	overflow-wrap: anywhere;
+}
+
+.barRow {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.track {
+	position: relative;
+	flex: 1;
+	block-size: 0.8rem;
+}
+
+.track i {
+	position: absolute;
+	inset-block: 0;
+	min-inline-size: 1px;
+	border-radius: 2px;
+	background: var(--answer-color);
+}
+
+.value {
+	min-inline-size: 5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.bar[data-marked] .barLabel,
+.bar[data-marked] .value {
+	font-weight: 700;
+}
+
+.chart {
+	inline-size: 100%;
+	max-inline-size: 40rem;
+	overflow: visible;
+}
+
+.chart text {
+	fill: var(--semantic-color-text-secondary);
+	font-size: 12px;
+}
+
+.line {
+	fill: none;
+	stroke: var(--answer-color);
+	stroke-width: 2;
+}
+
+.mark {
+	fill: var(--answer-color);
+}

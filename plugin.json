@@ -1,8 +1,8 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "mark.answers",
-	"version": "0.1.0",
-	"title": "Answers",
-	"description": "Shows a choice between options inline as a tradeoff chart with clickable options.",
+	"name": "mark.visualize",
+	"version": "0.2.0",
+	"title": "Visualize",
+	"description": "Draws findings and choices inline: charts, tables and clickable tradeoffs.",
 	"requires": ["pi.harness"]
 }

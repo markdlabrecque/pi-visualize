@@ -4,4 +4,4 @@
 import { plugin } from "@earendil-works/pi-roam/v1";
 
 // The maker of the plugin's names.
-export const answersPlugin = plugin("mark.answers");
+export const visualizePlugin = plugin("mark.visualize");
