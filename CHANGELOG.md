@@ -1,3 +1,16 @@
+## [0.4.0]
+
+### Changed
+
+- `choose` takes a set of questions and draws them in one card, with one Confirm button at the end, enabled once every
+  question is answered. The picks arrive as one message.
+
+## [0.3.0]
+
+### Added
+
+- A prompt section telling agents to put every decision to the person as a `choose` card, while `choose` is switched on.
+
 ## [0.2.0]
 
 ### Changed

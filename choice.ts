@@ -1,4 +1,4 @@
-// What `show` takes, read back on the page. The page trusts none of it: it parses what the call kept.
+// What `choose` takes, read back on the page. The page trusts none of it: it parses what the call kept.
 
 export type Option = {
 	readonly name: string;
@@ -26,7 +26,7 @@ export function problem({ criteria, options }: Choice): string | undefined {
 
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
-export function parseChoice(value: unknown): Choice | undefined {
+function parseChoice(value: unknown): Choice | undefined {
 	const choice = value as Partial<Choice> | null | undefined;
 	if (!isText(choice?.question) || !Array.isArray(choice.criteria) || !Array.isArray(choice.options)) return undefined;
 	if (choice.criteria.length < 2 || !choice.criteria.every(isText) || choice.options.length < 2) return undefined;
@@ -41,6 +41,14 @@ export function parseChoice(value: unknown): Choice | undefined {
 	if (!drawable) return undefined;
 	const parsed = choice as Choice;
 	return problem(parsed) === undefined ? parsed : undefined;
+}
+
+/** The set a call kept, or `undefined` unless all of it can be drawn. A call from before sets kept one bare choice. */
+export function parseChoices(value: unknown): readonly Choice[] | undefined {
+	const kept = value as { readonly questions?: unknown } | null | undefined;
+	const questions = Array.isArray(kept?.questions) ? kept.questions : [kept];
+	const choices = questions.map(parseChoice);
+	return choices.length > 0 && choices.every((choice) => choice !== undefined) ? choices : undefined;
 }
 
 /** Where each option sits on a two-criteria grid: columns by the second score, rows by the first, best at top right. */

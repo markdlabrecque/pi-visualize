@@ -40,17 +40,26 @@ async function script(code: string): Promise<string> {
 
 const show = (first: number[]) =>
 	`return await tools.mark__visualize__tools__choose(${JSON.stringify({
-		question: "Where?",
-		criteria: ["Reliability", "Savings"],
-		options: [
-			{ name: "Cloud", scores: first, gets: "a", gives: "b" },
-			{ name: "Drive", scores: [2, 5], gets: "c", gives: "d" },
+		questions: [
+			{
+				question: "Where?",
+				criteria: ["Reliability", "Savings"],
+				options: [
+					{ name: "Cloud", scores: first, gets: "a", gives: "b" },
+					{ name: "Drive", scores: [2, 5], gets: "c", gives: "d" },
+				],
+			},
 		],
 	})});`;
 
 it("takes a choice it can draw and refuses one with a score missing", async () => {
 	assert.match(await script(show([5, 1])), /"conversation":\s*"1"/);
 	assert.match(await script(show([5, 1, 3])), /one score per criterion \(2\)/);
+});
+
+it("tells the agent to ask with the choice card", async () => {
+	await script(show([5, 1]));
+	assert.match(h.sections().get("visualize") ?? "", /mark__visualize__tools__choose instead of prose/);
 });
 
 const explain = (row: string[]) =>

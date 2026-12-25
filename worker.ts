@@ -4,6 +4,7 @@ import {
 	agentTool,
 	arr,
 	bool,
+	contribute,
 	defineFacet,
 	int,
 	invalid,
@@ -16,10 +17,19 @@ import {
 	union,
 } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { answered, defineTool, switchedTools, switchesTools } from "@earendil-works/pi-roam/v1/worker/harness";
+import { defineExtension } from "@earendil-works/pi-roam/v1/worker";
+import {
+	answered,
+	defineTool,
+	HarnessPlugins,
+	switchedTools,
+	switchesTools,
+} from "@earendil-works/pi-roam/v1/worker/harness";
+import { askSection } from "./ask-section.ts";
 import { problem } from "./choice.ts";
 import { SWITCHES, VisualizeToolsKind } from "./contract.ts";
 import { explanationProblem } from "./explain.ts";
+import { visualizePlugin } from "./plugin.ts";
 
 const Option = obj({
 	name: str({ min: 1, max: 60 }),
@@ -27,6 +37,12 @@ const Option = obj({
 	gets: str({ min: 1, max: 160 }),
 	gives: str({ min: 1, max: 160 }),
 	default: opt(bool()),
+});
+
+const Question = obj({
+	question: str({ min: 1, max: 200 }),
+	criteria: arr(str({ min: 1, max: 24 }), { min: 2, max: 6 }),
+	options: arr(Option, { min: 2, max: 4 }),
 });
 
 const Label = str({ min: 1, max: 80 });
@@ -65,7 +81,12 @@ const Figure = union([
 	}),
 ]);
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
+	contribute(host, visualizePlugin.id("ask"), (part) => {
+		part.contribute(HarnessPlugins, [
+			defineExtension({ name: visualizePlugin.id("agent"), sections: [askSection()] }),
+		]);
+	});
 	switchedTools(self, VisualizeToolsKind, [choose(), explain()]);
 	switchesTools(self, VisualizeToolsKind, {
 		description:
@@ -84,15 +105,13 @@ function choose() {
 		// A switched tool carries its full installed name.
 		name: agentTool(VisualizeToolsKind.name, "choose"),
 		description:
-			"Shows the person a choice inline: 2 to 4 options compared on 2 to 6 short criteria (two make a grid, the " +
+			"Shows the person 1 to 8 questions inline, confirmed together with one button: put all the questions of a " +
+			"round in one call. Each has 2 to 4 options compared on 2 to 6 short criteria (two make a grid, the " +
 			"first up and the second across; three or more a radar per option). Each option has one score per criterion, " +
 			"1 to 5, higher is always better (so name a cost criterion 'Savings'), what it gets and what it gives up, " +
-			"and `default: true` on the one you recommend. Their pick, or their own words in place of one, reaches you as their next message.",
-		parameters: obj({
-			question: str({ min: 1, max: 200 }),
-			criteria: arr(str({ min: 1, max: 24 }), { min: 2, max: 6 }),
-			options: arr(Option, { min: 2, max: 4 }),
-		}),
+			"and `default: true` on the one you recommend. Their picks, or their own words in place of one, reach you " +
+			"together as their next message, a line per question.",
+		parameters: obj({ questions: arr(Question, { min: 1, max: 8 }) }),
 		structuredOutputSchema: obj({ conversation: str(), at: int() }),
 		replay: "safe",
 		// Kept whole in a script's result, so the chart still draws after a reload.
@@ -100,8 +119,8 @@ function choose() {
 			...(args as JsonObject),
 			...(outcome?.structuredOutput as JsonObject | undefined),
 		}),
-		execute: async (choice, api) => {
-			const wrong = problem(choice);
+		execute: async ({ questions }, api) => {
+			const wrong = questions.map(problem).find((each) => each !== undefined);
 			if (wrong !== undefined) throw invalid("args", `visualize: ${wrong}`);
 			// `at`: a reply sent from here is newer than the call.
 			return answered({ conversation: String(conversationKey(api.conversationId)), at: api.now() });

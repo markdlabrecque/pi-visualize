@@ -1,12 +1,12 @@
-// The choice as the reader sees it, inline where the call happened: the chart, the options to pick, and a button that
-// sends the pick as the reader's own message. Nothing here runs anything the agent wrote.
+// A set of choices as the reader sees it, inline where the call happened: each question's chart and options, and one
+// button at the end that sends all the picks as the reader's own message. Nothing here runs anything the agent wrote.
 import { type Context, type SessionId, uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
-import { type Choice, grid, type Option, parseChoice } from "./choice.ts";
+import { type Choice, grid, type Option, parseChoices } from "./choice.ts";
 import { messages } from "./messages.ts";
 import { type Answer, type Entry, sentAnswer } from "./sent.ts";
 import styles from "./visualize.module.css";
@@ -16,33 +16,35 @@ const COLORS = ["var(--semantic-color-text-link)", "#d9822b", "#8b6fd6", "#2f9e7
 
 export function ChoiceCard({ call }: { readonly call: ToolCall; readonly inline: boolean }) {
 	const kept = call.subject ?? (call.args.kind === "object" ? call.args.value : undefined);
-	const choice = parseChoice(kept);
-	if (choice === undefined) return null;
+	const choices = parseChoices(kept);
+	if (choices === undefined) return null;
 	const conversation = typeof kept?.conversation === "string" ? (kept.conversation as ConversationKey) : ROOT_MAIN;
 	const since = typeof kept?.at === "number" ? kept.at : 0;
-	return <Picker choice={choice} conversation={conversation} session={call.session} since={since} />;
+	return <Picker choices={choices} conversation={conversation} session={call.session} since={since} />;
 }
 
 type PickerProps = {
-	readonly choice: Choice;
+	readonly choices: readonly Choice[];
 	readonly session: SessionId;
 	readonly conversation: ConversationKey;
 	/** When the call ran: only a later reply answers it. */
 	readonly since: number;
 };
 
-function Picker({ choice, session, conversation, since }: PickerProps) {
+function Picker({ choices, session, conversation, since }: PickerProps) {
 	const { t } = useMessages(messages);
 	const hold = useHeld(AgentConversation, { session, conversation }, READ);
 	// The newest entries of the conversation, followed live.
 	const view = hold.kind === "ready" ? (hold.held.data.view as { entries: readonly Entry[] } | null) : null;
 	const earlier = sentAnswer(
 		view?.entries ?? [],
-		choice.options.map((option) => option.name),
-		{
-			pick: (name) => t("reply", choice.question, name),
-			other: (text) => t("replyOther", choice.question, text),
-		},
+		choices.map(({ question, options }) => ({
+			names: options.map((option) => option.name),
+			words: {
+				pick: (name) => t("reply", oneLine(question), name),
+				other: (text) => t("replyOther", oneLine(question), text),
+			},
+		})),
 		since,
 	);
 	// `undefined` for a reader without Send: they see the chart, with no button.
@@ -52,50 +54,105 @@ function Picker({ choice, session, conversation, since }: PickerProps) {
 		(async (text: string, ctx: Context) => {
 			await sender.submit({ parts: [text], whenBusy: "followUp", requestId: uuidv7() }, ctx);
 		});
-	return <ChoiceView choice={choice} earlier={earlier} submit={submit} />;
+	return <ChoiceView choices={choices} earlier={earlier} submit={submit} />;
 }
 
+/** A set's reply holds a line per question, so a question's own line breaks go. */
+const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
+
+const wordsOf = (answer: Answer | undefined) => (answer !== undefined && "other" in answer ? answer.other.trim() : "");
+
+/** The answer as it would be sent; `undefined` while the question is unanswered. */
+function replyOf(answer: Answer | undefined): Answer | undefined {
+	if (answer !== undefined && "name" in answer) return answer;
+	const other = wordsOf(answer);
+	return other === "" ? undefined : { other };
+}
+
+const same = (a: Answer | undefined, b: Answer | undefined) =>
+	a !== undefined && b !== undefined && ("name" in a ? "name" in b && a.name === b.name : wordsOf(a) === wordsOf(b));
+
 type ViewProps = {
-	readonly choice: Choice;
-	/** The answer the conversation already holds. */
-	readonly earlier?: Answer | undefined;
-	/** Sends the reader's pick as their message; `undefined` for a reader who may not send. */
+	readonly choices: readonly Choice[];
+	/** The answers the conversation already holds, one per question. */
+	readonly earlier?: readonly Answer[] | undefined;
+	/** Sends the reader's picks as their message; `undefined` for a reader who may not send. */
 	readonly submit: ((text: string, ctx: Context) => Promise<void>) | undefined;
 };
 
-/** The choice drawn, apart from where its pick goes. */
-export function ChoiceView({ choice, earlier, submit }: ViewProps) {
+/** The set drawn, apart from where its picks go. */
+export function ChoiceView({ choices, earlier, submit }: ViewProps) {
 	const { t } = useMessages(messages);
-	// What the reader has done on this card since it drew: picked an option, or typed their own answer.
-	const [draft, setDraft] = useState<Answer>();
+	// What the reader has done on this card since it drew, by question: picked an option, or typed their own answer.
+	const [drafts, setDrafts] = useState<Readonly<Record<number, Answer>>>({});
 	// Sent from this card just now, which may still be queued and so not in the conversation yet.
-	const [sentHere, setSent] = useState<Answer>();
+	const [sentHere, setSent] = useState<readonly Answer[]>();
 	const action = useAction();
 	const sent = sentHere ?? earlier;
-	const answer = draft ?? sent;
-	const picked = answer !== undefined && "name" in answer ? answer.name : undefined;
-	const other = answer !== undefined && "other" in answer ? answer.other : "";
-	const setPicked = (name: string) => setDraft({ name });
-	const two = choice.criteria.length === 2;
-	const words = other.trim();
-	const isSent =
-		sent !== undefined &&
-		("name" in sent ? sent.name === picked : picked === undefined && sent.other === words && words !== "");
-	const ready = (picked !== undefined || words !== "") && !isSent;
+	const answers = choices.map((_, at) => drafts[at] ?? sent?.[at]);
+	const replies = answers.map(replyOf);
+	const isSent = sent !== undefined && replies.every((reply, at) => same(reply, sent[at]));
+	const ready = replies.every((reply) => reply !== undefined) && !isSent;
 	const send = () =>
 		ready &&
 		submit !== undefined &&
 		!action.pending &&
 		action.run(async (ctx) => {
-			const reply: Answer = picked === undefined ? { other: words } : { name: picked };
-			await submit(
-				"name" in reply ? t("reply", choice.question, reply.name) : t("replyOther", choice.question, reply.other),
-				ctx,
-			);
-			setSent(reply);
+			const all = replies as readonly Answer[];
+			const lines = all.map((reply, at) => {
+				const question = oneLine(choices[at]!.question);
+				return "name" in reply ? t("reply", question, reply.name) : t("replyOther", question, reply.other);
+			});
+			await submit(lines.join("\n"), ctx);
+			setSent(all);
 		});
 	return (
-		<section className={styles.answer}>
+		<form
+			className={styles.answer}
+			onSubmit={(event) => {
+				event.preventDefault();
+				send();
+			}}
+		>
+			{choices.map((choice, at) => (
+				<Question
+					answer={answers[at]}
+					choice={choice}
+					// biome-ignore lint/suspicious/noArrayIndexKey: a call's questions never move
+					key={at}
+					onAnswer={(answer) => setDrafts((held) => ({ ...held, [at]: answer }))}
+					writable={submit !== undefined}
+				/>
+			))}
+			{submit === undefined ? null : (
+				<div className={styles.foot}>
+					<button className={styles.go} disabled={!ready || action.pending} type="submit">
+						{t("confirm")}
+					</button>
+					<output className={styles.quiet}>{isSent ? t("sent") : ""}</output>
+					<ErrorLine text={action.error} />
+				</div>
+			)}
+		</form>
+	);
+}
+
+type QuestionProps = {
+	readonly choice: Choice;
+	readonly answer: Answer | undefined;
+	readonly onAnswer: (answer: Answer) => void;
+	/** Whether the reader may answer in their own words. */
+	readonly writable: boolean;
+};
+
+function Question({ choice, answer, onAnswer, writable }: QuestionProps) {
+	const { t } = useMessages(messages);
+	const picked = answer !== undefined && "name" in answer ? answer.name : undefined;
+	const other = answer !== undefined && "other" in answer ? answer.other : "";
+	const setPicked = (name: string) => onAnswer({ name });
+	const two = choice.criteria.length === 2;
+	return (
+		<section className={styles.question}>
 			<strong>{choice.question}</strong>
 			{two ? <Grid choice={choice} onPick={setPicked} picked={picked} /> : null}
 			<div className={styles.options}>
@@ -119,30 +176,17 @@ export function ChoiceView({ choice, earlier, submit }: ViewProps) {
 					</button>
 				))}
 			</div>
-			{submit === undefined ? null : (
-				<form
-					className={styles.foot}
-					onSubmit={(event) => {
-						event.preventDefault();
-						send();
-					}}
-				>
-					<input
-						aria-label={t("other")}
-						className={styles.other}
-						maxLength={2000}
-						onChange={(event) => setDraft({ other: event.target.value })}
-						placeholder={t("otherHint")}
-						type="text"
-						value={other}
-					/>
-					<button className={styles.go} disabled={!ready || action.pending} type="submit">
-						{picked !== undefined ? t("go", picked) : words !== "" ? t("sendOther") : t("pick")}
-					</button>
-					<output className={styles.quiet}>{isSent ? t("sent") : ""}</output>
-					<ErrorLine text={action.error} />
-				</form>
-			)}
+			{writable ? (
+				<input
+					aria-label={`${t("other")}: ${choice.question}`}
+					className={styles.other}
+					maxLength={2000}
+					onChange={(event) => onAnswer({ other: event.target.value })}
+					placeholder={t("otherHint")}
+					type="text"
+					value={other}
+				/>
+			) : null}
 			<details>
 				<summary className={styles.quiet}>{t("scores")}</summary>
 				<table className={styles.table}>

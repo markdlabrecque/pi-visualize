@@ -27,15 +27,25 @@ function answerOf(said: string, names: readonly string[], words: Words): Answer 
 	return said.startsWith(opening) && said.length > opening.length ? { other: said.slice(opening.length) } : undefined;
 }
 
+/** One question of a set: its options' names and the words its answer is sent as. */
+export type Asked = { readonly names: readonly string[]; readonly words: Words };
+
+/** A set's answers, a line per question in order, if `said` is that. */
+function answersOf(said: string, asked: readonly Asked[]): readonly Answer[] | undefined {
+	const lines = said.split("\n");
+	if (lines.length !== asked.length) return undefined;
+	const answers = asked.map(({ names, words }, at) => answerOf(lines[at]!, names, words));
+	return answers.every((answer) => answer !== undefined) ? answers : undefined;
+}
+
 /**
- * The newest answer among `entries` that a person sent at or after `since`; `undefined` when there is none.
+ * The newest answers to the whole set among `entries` that a person sent at or after `since`; `undefined` when there are none.
  */
 export function sentAnswer(
 	entries: readonly Entry[],
-	names: readonly string[],
-	words: Words,
+	asked: readonly Asked[],
 	since: number,
-): Answer | undefined {
+): readonly Answer[] | undefined {
 	for (let at = entries.length - 1; at >= 0; at -= 1) {
 		const entry = entries[at]!;
 		if (entry.kind !== INPUT_ENTRY) continue;
@@ -45,8 +55,8 @@ export function sentAnswer(
 		const said = saidParts(message.content as readonly { text?: string }[], entry)
 			.map((part) => part.text ?? "")
 			.join("");
-		const answer = answerOf(said, names, words);
-		if (answer !== undefined) return answer;
+		const answers = answersOf(said, asked);
+		if (answers !== undefined) return answers;
 	}
 	return undefined;
 }
