@@ -1,3 +1,18 @@
+## [Unreleased]
+
+### Changed
+
+- What each option gets and gives up is in a "Pros and cons" section, collapsed by default.
+
+### Removed
+
+- The scores as a table.
+- `choose` and `explain` from scripts: the agent calls them itself.
+
+### Fixed
+
+- A large set of questions or explanation succeeded and drew nothing: a script's call keeps at most 1,024 characters.
+
 ## [0.4.0]
 
 ### Changed

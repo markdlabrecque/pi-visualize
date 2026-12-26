@@ -38,8 +38,11 @@ it("draws two criteria as a grid and three as a radar per option", async () => {
 	page.render(<ChoiceView choices={[two]} submit={undefined} />);
 	await page.screen.findByText("Where?");
 	assert.equal(radars(), 0);
-	// Once on the grid, once among the cards.
-	assert.equal(page.screen.getAllByText("Cloud", { selector: "b" }).length, 2);
+	assert.equal(page.screen.getAllByText("Cloud", { selector: "b" }).length, 1);
+	const tradeoffs = page.screen.getByText("Pros and cons").closest("details")!;
+	assert.equal(tradeoffs.open, false);
+	assert.match(tradeoffs.textContent!, /Cloud gets/);
+	assert.equal(page.screen.queryByRole("table"), null);
 	page.render(<ChoiceView choices={[three]} submit={undefined} />);
 	await page.screen.findByText("Which?");
 	assert.equal(radars(), 2);
@@ -57,19 +60,19 @@ it("sends the pick once, as words, and can send a changed mind", async () => {
 	);
 	await page.screen.findByText("Where?");
 	assert.equal(button(/Confirm/).disabled, true);
-	await page.user.click(button(/Drive gets/));
+	await page.user.click(button(/^Drive/));
 	await page.user.click(button(/Confirm/));
 	await page.screen.findByText("Sent");
 	assert.deepEqual(sent, ["Where? Go with: Drive"]);
 	assert.equal(button(/Confirm/).disabled, true);
-	await page.user.click(button(/Cloud gets/));
+	await page.user.click(button(/^Cloud/));
 	assert.equal(button(/Confirm/).disabled, false);
 });
 
 it("comes back marked with what was already sent", async () => {
 	page.render(<ChoiceView choices={[two]} earlier={[{ name: "Drive" }]} submit={async () => {}} />);
 	await page.screen.findByText("Sent");
-	assert.equal(button(/Drive gets/).getAttribute("aria-pressed"), "true");
+	assert.equal(button(/^Drive/).getAttribute("aria-pressed"), "true");
 	assert.equal(button(/Confirm/).disabled, true);
 });
 
@@ -84,12 +87,12 @@ it("sends words of the reader's own in place of a pick, on Enter too", async () 
 		/>,
 	);
 	await page.screen.findByText("Where?");
-	await page.user.click(button(/Drive gets/));
+	await page.user.click(button(/^Drive/));
 	const field = page.screen.getByRole("textbox", { name: "Something else: Where?" });
 	await page.user.type(field, "Both{Enter}");
 	await page.screen.findByText("Sent");
 	assert.deepEqual(sent, ["Where? Something else: Both"]);
-	assert.equal(button(/Drive gets/).getAttribute("aria-pressed"), "false");
+	assert.equal(button(/^Drive/).getAttribute("aria-pressed"), "false");
 	assert.equal(button(/Confirm/).disabled, true);
 });
 
@@ -103,7 +106,7 @@ it("says why a send failed, and offers no button to a reader who may not send", 
 		/>,
 	);
 	await page.screen.findByText("Where?");
-	await page.user.click(button(/Drive gets/));
+	await page.user.click(button(/^Drive/));
 	await page.user.click(button(/Confirm/));
 	await waitFor(() => assert.ok(document.querySelector("[data-error-line]") !== null));
 	assert.equal(page.screen.queryByText("Sent"), null);
@@ -123,7 +126,7 @@ it("confirms a set with one button, once every question is answered", async () =
 		/>,
 	);
 	await page.screen.findByText("Where?");
-	await page.user.click(button(/Drive gets/));
+	await page.user.click(button(/^Drive/));
 	assert.equal(button(/Confirm/).disabled, true);
 	await page.user.type(page.screen.getByRole("textbox", { name: "Something else: Which?" }), "Neither{Enter}");
 	await page.screen.findByText("Sent");

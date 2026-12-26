@@ -15,7 +15,9 @@ const READ = ["view"] as const;
 const COLORS = ["var(--semantic-color-text-link)", "#d9822b", "#8b6fd6", "#2f9e77"];
 
 export function ChoiceCard({ call }: { readonly call: ToolCall; readonly inline: boolean }) {
-	const kept = call.subject ?? (call.args.kind === "object" ? call.args.value : undefined);
+	// A call of the model's own has its arguments and the result's details; one a script made before 0.5 has a subject.
+	const details = call.details as { readonly conversation?: unknown; readonly at?: unknown } | undefined;
+	const kept = call.subject ?? (call.args.kind === "object" ? { ...call.args.value, ...details } : undefined);
 	const choices = parseChoices(kept);
 	if (choices === undefined) return null;
 	const conversation = typeof kept?.conversation === "string" ? (kept.conversation as ConversationKey) : ROOT_MAIN;
@@ -155,27 +157,23 @@ function Question({ choice, answer, onAnswer, writable }: QuestionProps) {
 		<section className={styles.question}>
 			<strong>{choice.question}</strong>
 			{two ? <Grid choice={choice} onPick={setPicked} picked={picked} /> : null}
-			<div className={styles.options}>
-				{choice.options.map((option, index) => (
-					<button
-						aria-pressed={picked === option.name}
-						className={styles.option}
-						key={option.name}
-						onClick={() => setPicked(option.name)}
-						style={{ "--answer-color": COLORS[index] } as React.CSSProperties}
-						type="button"
-					>
-						<Name option={option} />
-						{two ? null : <Radar criteria={choice.criteria} option={option} />}
-						<span>
-							{t("gets")}: {option.gets}
-						</span>
-						<span className={styles.quiet}>
-							{t("gives")}: {option.gives}
-						</span>
-					</button>
-				))}
-			</div>
+			{two ? null : (
+				<div className={styles.options}>
+					{choice.options.map((option, index) => (
+						<button
+							aria-pressed={picked === option.name}
+							className={styles.option}
+							key={option.name}
+							onClick={() => setPicked(option.name)}
+							style={{ "--answer-color": COLORS[index] } as React.CSSProperties}
+							type="button"
+						>
+							<Name option={option} />
+							<Radar criteria={choice.criteria} option={option} />
+						</button>
+					))}
+				</div>
+			)}
 			{writable ? (
 				<input
 					aria-label={`${t("other")}: ${choice.question}`}
@@ -188,28 +186,20 @@ function Question({ choice, answer, onAnswer, writable }: QuestionProps) {
 				/>
 			) : null}
 			<details>
-				<summary className={styles.quiet}>{t("scores")}</summary>
-				<table className={styles.table}>
-					<thead>
-						<tr>
-							<th>{t("option")}</th>
-							{choice.criteria.map((criterion) => (
-								<th key={criterion}>{criterion}</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{choice.options.map((option) => (
-							<tr key={option.name}>
-								<td>{option.name}</td>
-								{option.scores.map((score, index) => (
-									// biome-ignore lint/suspicious/noArrayIndexKey: one score per criterion, in order
-									<td key={index}>{score}</td>
-								))}
-							</tr>
-						))}
-					</tbody>
-				</table>
+				<summary className={styles.quiet}>{t("tradeoffs")}</summary>
+				<dl className={styles.tradeoffs}>
+					{choice.options.map((option) => (
+						<div key={option.name}>
+							<dt>{option.name}</dt>
+							<dd>
+								{t("gets")}: {option.gets}
+							</dd>
+							<dd className={styles.quiet}>
+								{t("gives")}: {option.gives}
+							</dd>
+						</div>
+					))}
+				</dl>
 			</details>
 		</section>
 	);
