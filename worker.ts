@@ -48,6 +48,7 @@ const Option = obj({
 
 const Question = obj({
 	question: str({ min: 1, max: 200 }),
+	background: str({ min: 1, max: 400 }),
 	criteria: arr(str({ min: 1, max: 24 }), { min: 2, max: 6 }),
 	options: arr(Option, { min: 2, max: 4 }),
 });
@@ -156,7 +157,9 @@ function choose() {
 		name: agentTool(VisualizeToolsKind.name, "choose"),
 		description:
 			"Shows the person 1 to 8 questions inline, confirmed together with one button: put all the questions of a " +
-			"round in one call. Each has 2 to 4 options compared on 2 to 6 short criteria (two make a grid, the " +
+			"round in one call. Each has `background`, shown under the question: the problem it solves or fixes and " +
+			"why that matters, in one or two plain sentences, readable without the conversation. Only what is needed " +
+			"to answer, nothing more, and not repeating the options. Each has 2 to 4 options compared on 2 to 6 short criteria (two make a grid, the " +
 			"first up and the second across; three or more a radar per option). Each option has one score per criterion, " +
 			"1 to 5, higher is always better (so name a cost criterion 'Savings'), what it gets and what it gives up, " +
 			"and `default: true` on the one you recommend. Their picks, or their own words in place of one, reach you " +

@@ -5,7 +5,7 @@ Draws complex answers inline in the conversation. The agent sends data only; the
 - `mark__visualize__tools__explain`: a finding. The answer in one sentence, then figures, each with the sentence it
   shows: large numbers, bar, line and scatter charts, tables. Evidence and caveats fold away.
 - `mark__visualize__tools__choose`: a choice. One card per set of questions: each
-  has a grid for two criteria or a radar chart per option for three or more, a collapsed "Pros and cons" section and a "Something else" field. One Confirm
+  states the problem and why it matters under the question, then has a grid for two criteria or a radar chart per option for three or more, a collapsed "Pros and cons" section and a "Something else" field. One Confirm
   button at the end, enabled once every question is answered, sends all the picks as one message.
 
 The agent calls both tools itself, never from a script: a script's calls keep too little of their arguments to draw a

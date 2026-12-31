@@ -156,6 +156,7 @@ function Question({ choice, answer, onAnswer, writable }: QuestionProps) {
 	return (
 		<section className={styles.question}>
 			<strong>{choice.question}</strong>
+			{choice.background === undefined ? null : <p className={styles.background}>{choice.background}</p>}
 			{two ? <Grid choice={choice} onPick={setPicked} picked={picked} /> : null}
 			{two ? null : (
 				<div className={styles.options}>

@@ -40,6 +40,7 @@ async function call(name: "choose" | "explain", args: object) {
 
 const question = (first: number[], at = 0) => ({
 	question: `Question ${at}: where should it go?`,
+	background: "Nothing is backed up yet.",
 	criteria: ["Reliability", "Savings"],
 	options: [
 		{ name: "Cloud", scores: first, gets: "Off-site copies", gives: "A monthly bill" },

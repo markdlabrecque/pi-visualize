@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- Each `choose` question must say what problem it addresses and why it matters, shown under it.
+
 ### Changed
 
 - What each option gets and gives up is in a "Pros and cons" section, collapsed by default.

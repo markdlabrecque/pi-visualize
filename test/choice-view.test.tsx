@@ -16,6 +16,7 @@ const option = (name: string, scores: number[], isDefault = false) => ({
 });
 const two: Choice = {
 	question: "Where?",
+	background: "Nothing is backed up yet.",
 	criteria: ["Reliability", "Savings"],
 	options: [option("Cloud", [5, 1], true), option("Drive", [2, 5])],
 };
@@ -38,6 +39,7 @@ it("draws two criteria as a grid and three as a radar per option", async () => {
 	page.render(<ChoiceView choices={[two]} submit={undefined} />);
 	await page.screen.findByText("Where?");
 	assert.equal(radars(), 0);
+	page.screen.getByText("Nothing is backed up yet.");
 	assert.equal(page.screen.getAllByText("Cloud", { selector: "b" }).length, 1);
 	const tradeoffs = page.screen.getByText("Pros and cons").closest("details")!;
 	assert.equal(tradeoffs.open, false);

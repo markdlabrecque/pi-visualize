@@ -9,6 +9,10 @@
 	font: var(--semantic-typography-ui-primary);
 }
 
+.background {
+	margin: 0;
+}
+
 .quiet,
 .axis {
 	color: var(--semantic-color-text-secondary);

@@ -10,6 +10,8 @@ export type Option = {
 
 export type Choice = {
 	readonly question: string;
+	/** Missing from calls made before it was asked for. */
+	readonly background?: string;
 	readonly criteria: readonly string[];
 	readonly options: readonly Option[];
 };
@@ -38,7 +40,7 @@ function parseChoice(value: unknown): Choice | undefined {
 			Array.isArray(option.scores) &&
 			option.scores.every((score) => Number.isInteger(score) && score >= 1 && score <= 5),
 	);
-	if (!drawable) return undefined;
+	if (!drawable || (choice.background !== undefined && !isText(choice.background))) return undefined;
 	const parsed = choice as Choice;
 	return problem(parsed) === undefined ? parsed : undefined;
 }
